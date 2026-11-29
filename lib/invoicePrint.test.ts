@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { InvoiceFormState } from "@/components/invoice/types";
-import { invoicePdfFilename, isInvoicePrintPayload, type InvoicePrintPayload } from "./invoicePrint";
+import { invoicePdfFilename, isInvoicePrintPayload, receiptAttachments, type InvoicePrintPayload } from "./invoicePrint";
 
 function makeState(overrides: Partial<InvoiceFormState> = {}): InvoiceFormState {
   return {
@@ -44,7 +44,7 @@ function makeState(overrides: Partial<InvoiceFormState> = {}): InvoiceFormState 
 }
 
 function makePayload(overrides: Partial<InvoicePrintPayload> = {}): InvoicePrintPayload {
-  return { state: makeState(), amountReceived: 0, ...overrides };
+  return { state: makeState(), amountReceived: 0, campaignId: null, ...overrides };
 }
 
 describe("isInvoicePrintPayload", () => {
@@ -77,6 +77,37 @@ describe("isInvoicePrintPayload", () => {
   it("refuses an amount received that isn't a finite number", () => {
     expect(isInvoicePrintPayload({ ...makePayload(), amountReceived: "500" })).toBe(false);
     expect(isInvoicePrintPayload({ ...makePayload(), amountReceived: Number.NaN })).toBe(false);
+  });
+
+  it("takes the deal whose receipts it ends with, or none", () => {
+    expect(isInvoicePrintPayload(makePayload({ campaignId: "MSP-MC0012" }))).toBe(true);
+    expect(isInvoicePrintPayload(makePayload({ campaignId: null }))).toBe(true);
+    expect(isInvoicePrintPayload({ ...makePayload(), campaignId: "" })).toBe(false);
+    expect(isInvoicePrintPayload({ ...makePayload(), campaignId: 12 })).toBe(false);
+    const { campaignId: _omitted, ...withoutDeal } = makePayload();
+    void _omitted;
+    expect(isInvoicePrintPayload(withoutDeal)).toBe(false);
+  });
+});
+
+describe("receiptAttachments", () => {
+  it("captions each receipt with what it was, what it cost and when", () => {
+    expect(
+      receiptAttachments([
+        {
+          expenseId: "e1",
+          url: "https://store.public.blob.vercel-storage.com/slip.jpg",
+          description: "Spider-Man figure",
+          amount: 1299,
+          date: "2026-11-12",
+        },
+      ])
+    ).toEqual([
+      {
+        url: "https://store.public.blob.vercel-storage.com/slip.jpg",
+        caption: "Receipt · Spider-Man figure · ₹ 1,299 · 12.11.2026",
+      },
+    ]);
   });
 });
 

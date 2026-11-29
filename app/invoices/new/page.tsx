@@ -4,6 +4,7 @@ import AppShell from "@/components/common/AppShell";
 import { InvoiceGenerator } from "@/components/invoice/InvoiceGenerator";
 import { buildCampaignInvoice } from "@/lib/campaignInvoice";
 import { primaryContactForBrand } from "@/lib/contacts";
+import { invoiceReceiptDeal, type InvoiceReceiptDeal } from "@/lib/expenses";
 import {
   buildInvoiceBrandOptions,
   buildInvoiceEditorJobOptions,
@@ -66,6 +67,7 @@ export default async function NewInvoicePage({ searchParams }: NewInvoicePagePro
   // can't be read falls back to a blank editor rather than an error page.
   let prefill: NewInvoice | undefined;
   let linkedCampaign: InvoiceLinkedCampaign | null = null;
+  let receiptDeal: InvoiceReceiptDeal | null = null;
   let existingInvoiceId: string | null = null;
   let invoiceNumberSeed = data.invoiceNumberSeed;
   const stores = await storesRead;
@@ -94,6 +96,7 @@ export default async function NewInvoicePage({ searchParams }: NewInvoicePagePro
         today: todayISO(),
       });
       linkedCampaign = toInvoiceLinkedCampaign({ campaign: deal, renewalId: null });
+      receiptDeal = invoiceReceiptDeal(deal);
       // The deal's editing job may already be billed on another invoice, and
       // the picker hides it for that reason. Prefilling it anyway would show a
       // link the form cannot offer and that saving would refuse.
@@ -117,6 +120,7 @@ export default async function NewInvoicePage({ searchParams }: NewInvoicePagePro
         prefill={prefill}
         campaignId={prefill ? campaignId : undefined}
         linkedCampaign={linkedCampaign}
+        receiptDeal={receiptDeal}
         initialBrandId={brandId}
         initialCampaignName={campaign}
         clientNamePlaceholder={client}

@@ -290,6 +290,11 @@ export function ExpenseSheet({ expense, dealOptions, defaults, onClose }: Expens
             value={form.receiptUrl}
             onChange={(url) => update("receiptUrl", url)}
             onError={(message) => toast.error(message)}
+            hint={
+              form.campaignId !== null && form.reimbursable
+                ? "It goes at the end of the deal's invoice PDF, for the brand to see what it pays back."
+                : undefined
+            }
           />
 
           <div className="space-y-2">
