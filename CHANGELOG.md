@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **A Buy Me a Coffee icon for the links page.** Add a social icon in the links editor with the platform **Buy Me a Coffee** and your page's address, and its cup sits in the row of icons under your name, in the same colour as the others. Before, it showed the plain link glyph. A platform's name now matches however it is typed, so **Buy Me a Coffee**, **buymeacoffee**, **buy-me-a-coffee** and **BMC** all find the cup, as **YouTube** and **Youtube** both find YouTube's. The name as typed is what a screen reader announces. (`components/links/SocialIcon.tsx`)
+
 ## [1.29.0] - 2026-11-19
 
 ### Added
