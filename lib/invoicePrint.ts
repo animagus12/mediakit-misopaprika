@@ -1,5 +1,7 @@
 import type { InvoiceFormState } from "@/components/invoice/types";
-import { buildInvoiceNumber, type InvoiceLineItem } from "./invoice";
+import type { InvoiceReceipt } from "./expenses";
+import { buildInvoiceNumber, formatInvoiceDate, formatMoney, type InvoiceLineItem } from "./invoice";
+import type { PdfAttachment } from "./pdfAttachments";
 import { fetchPdf, pdfFilename } from "./printPdf";
 
 /**
@@ -10,6 +12,13 @@ export interface InvoicePrintPayload {
   state: InvoiceFormState;
   /** As the preview shows it: what the payment ledger has received. */
   amountReceived: number;
+  /**
+   * The deal the invoice bills, whose receipts for what its brand pays back
+   * go after the invoice's last page (see invoiceReceipts in lib/expenses.ts).
+   * Null for an invoice raised on its own or for a renewal. The route reads
+   * the receipts itself, so the PDF has the ones stored when it is made.
+   */
+  campaignId: string | null;
 }
 
 export const INVOICE_PRINT_PATH = "/invoices/print";
@@ -94,10 +103,25 @@ function isInvoiceFormState(value: unknown): value is InvoiceFormState {
  * headless browser after a long wait.
  */
 export function isInvoicePrintPayload(value: unknown): value is InvoicePrintPayload {
-  return isRecord(value) && isFiniteNumber(value.amountReceived) && isInvoiceFormState(value.state);
+  return (
+    isRecord(value) &&
+    isFiniteNumber(value.amountReceived) &&
+    (value.campaignId === null || (typeof value.campaignId === "string" && value.campaignId !== "")) &&
+    isInvoiceFormState(value.state)
+  );
 }
 
 /** "MSP-INV-0014.pdf": what the downloaded file is called. */
 export function invoicePdfFilename(invoiceNo: string): string {
   return pdfFilename(buildInvoiceNumber(invoiceNo));
+}
+
+/** The deal's receipts as the invoice PDF ends with them, a photo under "Receipt · Courier · ₹ 200 · 12.11.2026". */
+export function receiptAttachments(receipts: InvoiceReceipt[]): PdfAttachment[] {
+  return receipts.map((receipt) => ({
+    url: receipt.url,
+    caption: ["Receipt", receipt.description, formatMoney(receipt.amount), formatInvoiceDate(receipt.date)]
+      .filter(Boolean)
+      .join(" · "),
+  }));
 }

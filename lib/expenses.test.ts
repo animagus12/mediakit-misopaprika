@@ -7,6 +7,8 @@ import {
   buildExpenseDealOptions,
   dealCashAfterCosts,
   expenseCostByMonth,
+  invoiceReceiptDeal,
+  invoiceReceipts,
   lastExpenseDefaults,
   outflowRows,
   reimbursementRows,
@@ -338,6 +340,55 @@ describe("reimbursement", () => {
       },
     ]);
     expect(reimbursementsOwed([expense({ amount: 1500.5, reimbursement: owed }), expense({ amount: 99, reimbursement: paidBack })])).toBe(1500.5);
+  });
+
+  it("puts the deal's receipts on its invoice, paid back or not, in the order they were bought", () => {
+    const receipt = (name: string) => `https://store.public.blob.vercel-storage.com/${name}`;
+    const expenses = [
+      expense({ id: "late", date: "2026-10-12", campaignId: "D1", reimbursement: owed, receiptUrl: receipt("b.pdf") }),
+      expense({
+        id: "early",
+        date: "2026-10-03",
+        amount: 450,
+        description: "Courier",
+        campaignId: "D1",
+        reimbursement: paidBack,
+        receiptUrl: receipt("a.jpg"),
+      }),
+      // Same day: the one recorded first comes first.
+      expense({
+        id: "late-second",
+        date: "2026-10-12",
+        createdAt: "2026-10-12T11:00:00.000Z",
+        campaignId: "D1",
+        reimbursement: owed,
+        receiptUrl: receipt("c.png"),
+      }),
+      expense({ id: "no-receipt", campaignId: "D1", reimbursement: owed }),
+      expense({ id: "business-cost", campaignId: "D1", receiptUrl: receipt("d.jpg") }),
+      expense({ id: "other-deal", campaignId: "D2", reimbursement: owed, receiptUrl: receipt("e.jpg") }),
+    ];
+    expect(invoiceReceipts(expenses, "D1")).toEqual([
+      { expenseId: "early", url: receipt("a.jpg"), description: "Courier", amount: 450, date: "2026-10-03" },
+      { expenseId: "late", url: receipt("b.pdf"), description: "Spider-Man figure", amount: 1200, date: "2026-10-12" },
+      { expenseId: "late-second", url: receipt("c.png"), description: "Spider-Man figure", amount: 1200, date: "2026-10-12" },
+    ]);
+    expect(invoiceReceipts(expenses, "D3")).toEqual([]);
+  });
+
+  it("reads a deal's receipts off the costs joined onto it", () => {
+    const [deal] = attachDealCosts(
+      [makeCampaign({ id: "D1" })],
+      [],
+      [expense({ campaignId: "D1", reimbursement: owed, receiptUrl: "https://store.public.blob.vercel-storage.com/a.jpg" })],
+      []
+    );
+    expect(invoiceReceiptDeal(deal)).toEqual({
+      campaignId: "D1",
+      receipts: [expect.objectContaining({ url: "https://store.public.blob.vercel-storage.com/a.jpg" })],
+    });
+    // Read without its costs.
+    expect(invoiceReceiptDeal(makeCampaign({ id: "D2" }))).toEqual({ campaignId: "D2", receipts: [] });
   });
 
   it("carries the flag onto money out, and leaves it out of the margin series", () => {
