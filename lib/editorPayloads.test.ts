@@ -43,6 +43,20 @@ describe("parseLinksData", () => {
     expect(parseLinksData({ profile: { socials: [{ platform: "x" }] } })).toBeNull();
   });
 
+  it("keeps a social's chosen icon, and reads one without as null", () => {
+    const icon = { name: "Heart", viewBox: "0 0 24 24", style: "stroke", paths: ["M1 1h2"] };
+    const social = { platform: "x", url: "https://x.com" };
+    const page = parseLinksData({ profile: { socials: [{ ...social, icon: { ...icon, extra: 1 } }, social] } });
+    expect(page?.profile.socials.map((entry) => entry.icon)).toEqual([icon, null]);
+  });
+
+  it("refuses a chosen icon that isn't one", () => {
+    const icon = { name: "Heart", viewBox: "0 0 24 24", style: "stroke", paths: ["M1 1h2"] };
+    for (const bad of ["heart", { ...icon, viewBox: "wide" }, { ...icon, style: "3d" }, { ...icon, paths: [] }, { ...icon, paths: [1] }]) {
+      expect(parseLinksData({ profile: { socials: [{ platform: "x", url: "", icon: bad }] } })).toBeNull();
+    }
+  });
+
   it("drops fields a links page doesn't have", () => {
     const page = parseLinksData({ sections: [{ id: "s", extra: true, items: [{ id: "i", extra: true }] }] });
     expect(page?.sections[0]).not.toHaveProperty("extra");

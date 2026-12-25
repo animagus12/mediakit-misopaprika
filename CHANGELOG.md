@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Choose social icons in the links editor.** Press the icon at the start of a row under **Social icons** to search about 3,400 brand logos (Patreon, Ko-fi, Twitch, Spotify, LinkedIn and so on) and 1,500 general icons (a gift, a globe, a shop), and press one to use it. Before, only a handful of platforms had an icon and each new one needed a code change. A row with no name takes the icon's. Rows you leave alone keep the icon their platform's name gives them, and **Remove chosen icon** goes back to that. The search runs on the server and only the chosen icon is saved with the link, so neither the editor nor the links page loads the whole collection. (`repositories/iconCatalog.server.ts`, `app/api/links/icons/route.ts`, `components/links/editor/IconPicker.tsx`, `components/links/editor/ProfileFields.tsx`, `components/links/editor/LinksEditor.tsx`, `components/links/SocialIcon.tsx`, `components/links/ProfileHeader.tsx`, `repositories/links.ts`, `lib/iconKey.ts`)
 - **A Buy Me a Coffee icon for the links page.** Add a social icon in the links editor with the platform **Buy Me a Coffee** and your page's address, and its cup sits in the row of icons under your name, in the same colour as the others. Before, it showed the plain link glyph. A platform's name now matches however it is typed, so **Buy Me a Coffee**, **buymeacoffee**, **buy-me-a-coffee** and **BMC** all find the cup, as **YouTube** and **Youtube** both find YouTube's. The name as typed is what a screen reader announces. (`components/links/SocialIcon.tsx`)
 
 ## [1.29.0] - 2026-11-19

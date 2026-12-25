@@ -23,16 +23,16 @@ export function ProfileHeader({ profile, photo, followers }: ProfileHeaderProps)
 
       {profile.socials.length > 0 ? (
         <nav className={styles.socials} aria-label="Social profiles">
-          {profile.socials.map((social) => (
+          {profile.socials.map((social, index) => (
             <a
-              key={social.platform}
+              key={`${index}-${social.platform}`}
               className={styles.socialLink}
               href={social.url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={social.platform}
+              aria-label={social.platform || social.icon?.name || "Link"}
             >
-              <SocialIcon platform={social.platform} />
+              <SocialIcon platform={social.platform} icon={social.icon} />
             </a>
           ))}
         </nav>
