@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { UNSAFE_URL_NOTE, isSafeLinkUrl } from "@/lib/links";
 import type { LinkProfile } from "@/repositories/links";
 import type { InstagramTokenStatus, SocialStatsFreshness } from "@/repositories/socialStats";
-import { SocialIcon } from "../SocialIcon";
+import { IconPicker } from "./IconPicker";
 import { SocialRowNotes } from "./SocialRowNotes";
 import type { LinksEditorActions } from "./types";
 
@@ -64,6 +64,7 @@ export function ProfileFields({
 
         <div className="flex flex-col gap-2">
           <Label>Social icons</Label>
+          <p className="text-muted-foreground text-xs">Press an icon to choose a different one.</p>
           {profile.socials.map((social, index) => {
             const name = social.platform || `social ${index + 1}`;
             return (
@@ -72,22 +73,24 @@ export function ProfileFields({
                     line showed about nine characters each, so the address
                     drops to a line of its own with the buttons. */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-muted-foreground flex size-9 shrink-0 items-center justify-center">
-                    <SocialIcon platform={social.platform} size={20} />
-                  </span>
+                  <IconPicker
+                    social={social}
+                    name={name}
+                    onChange={(patch) => actions.updateSocial(index, patch)}
+                  />
                   <Input
                     aria-label={`Social ${index + 1} platform`}
                     placeholder="instagram"
                     className="min-w-0 flex-1 basis-24 sm:max-w-40"
                     value={social.platform}
-                    onChange={(event) => actions.updateSocial(index, "platform", event.target.value)}
+                    onChange={(event) => actions.updateSocial(index, { platform: event.target.value })}
                   />
                   <Input
                     aria-label={`Social ${index + 1} URL`}
                     placeholder="https://..."
                     className="min-w-0 flex-[2] basis-48"
                     value={social.url}
-                    onChange={(event) => actions.updateSocial(index, "url", event.target.value)}
+                    onChange={(event) => actions.updateSocial(index, { url: event.target.value })}
                   />
                   <Button
                     type="button"

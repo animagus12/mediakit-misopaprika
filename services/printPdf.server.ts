@@ -1,8 +1,10 @@
 import "server-only";
-import type { HTTPRequest, Page } from "puppeteer-core";
+import type { Browser, HTTPRequest, Page } from "puppeteer-core";
 import { COOKIE_NAME } from "@/lib/auth";
+import { ATTACHMENT_PRINT_PATH, type PdfAttachment } from "@/lib/pdfAttachments";
 import { PRINT_PAYLOAD_GLOBAL, PRINT_READY_ATTRIBUTE } from "@/lib/printPdf";
 import { launchBrowser } from "./browser.server";
+import { appendAttachments } from "./pdfAttachments.server";
 
 // Generous: a cold start unpacks Chromium before the page even loads.
 const RENDER_TIMEOUT_MS = 30_000;
@@ -16,6 +18,8 @@ export interface RenderPrintPdfOptions {
   path: string;
   /** The document as the print page expects it; already validated. */
   payload: unknown;
+  /** Files to put after the document's last page, in order (lib/pdfAttachments.ts). */
+  attachments?: PdfAttachment[];
 }
 
 /**
@@ -51,7 +55,7 @@ function routeRequest(request: HTTPRequest, origin: string, protectionBypass: st
   void request.abort();
 }
 
-async function openPrintPage(page: Page, { origin, path, payload }: RenderPrintPdfOptions) {
+async function openPrintPage(page: Page, { origin, path, payload }: Pick<RenderPrintPdfOptions, "origin" | "path" | "payload">) {
   page.setDefaultTimeout(RENDER_TIMEOUT_MS);
 
   const protectionBypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
@@ -76,10 +80,18 @@ async function openPrintPage(page: Page, { origin, path, payload }: RenderPrintP
   await page.waitForSelector(`[${PRINT_READY_ATTRIBUTE}]`);
 }
 
+/** One print page, opened in its own tab and printed. */
+async function printPage(browser: Browser, options: Pick<RenderPrintPdfOptions, "origin" | "path" | "payload">) {
+  const page = await browser.newPage();
+  await openPrintPage(page, options);
+  return page.pdf({ printBackground: true, preferCSSPageSize: true });
+}
+
 /**
  * The document as an A4 PDF, drawn by headless Chromium from the same print
  * stylesheet the desktop "Save as PDF" uses, so it comes out the same
- * whichever device asked for it.
+ * whichever device asked for it. Its attachments follow its last page, the
+ * pages they need drawn by the same browser.
  */
 export async function renderPrintPdf(options: RenderPrintPdfOptions): Promise<Uint8Array> {
   const browser = await launchBrowser();
@@ -95,9 +107,10 @@ export async function renderPrintPdf(options: RenderPrintPdfOptions): Promise<Ui
       sameSite: "Lax",
     });
 
-    const page = await browser.newPage();
-    await openPrintPage(page, options);
-    return await page.pdf({ printBackground: true, preferCSSPageSize: true });
+    const document = await printPage(browser, options);
+    return await appendAttachments(document, options.attachments ?? [], (payload) =>
+      printPage(browser, { origin: options.origin, path: ATTACHMENT_PRINT_PATH, payload })
+    );
   } finally {
     await browser.close();
   }

@@ -12,6 +12,8 @@ interface ReceiptUploadFieldProps {
   value: string | null;
   onChange: (url: string | null) => void;
   onError: (message: string) => void;
+  /** What happens to the receipt, said under the field. */
+  hint?: string;
 }
 
 /**
@@ -19,7 +21,7 @@ interface ReceiptUploadFieldProps {
  * storage like every other image picker here (see lib/blobUpload.ts). The
  * stored value is only the address it was uploaded to.
  */
-export function ReceiptUploadField({ id, value, onChange, onError }: ReceiptUploadFieldProps) {
+export function ReceiptUploadField({ id, value, onChange, onError, hint }: ReceiptUploadFieldProps) {
   const [isUploading, setIsUploading] = useState(false);
 
   async function handleFile(file: File | undefined) {
@@ -65,7 +67,7 @@ export function ReceiptUploadField({ id, value, onChange, onError }: ReceiptUplo
         />
       )}
       <p className="text-[11px] text-muted-foreground" role={isUploading ? "status" : undefined}>
-        {isUploading ? "Uploading…" : "Optional. A photo or a PDF."}
+        {isUploading ? "Uploading…" : `Optional. A photo or a PDF.${hint ? ` ${hint}` : ""}`}
       </p>
     </div>
   );

@@ -15,7 +15,7 @@ import { useSaveShortcut } from "@/hooks/use-save-shortcut";
 import { linksSummary } from "@/lib/linkStats";
 import { blankItem, blankSection, moveItem, visiblePageNow } from "@/lib/links";
 import type { LinksAnalytics } from "@/repositories/linkStats";
-import type { LinkKind, LinkProfile, LinkSection, LinksData } from "@/repositories/links";
+import type { LinkKind, LinkProfile, LinkSection, LinksData, SocialHandle } from "@/repositories/links";
 import type { LinkTrashDeletion } from "@/repositories/trash";
 import type {
   InstagramTokenStatus,
@@ -88,15 +88,15 @@ export function LinksEditor({
       ...prev,
       profile: {
         ...prev.profile,
-        socials: [...prev.profile.socials, { platform: "", url: "", enabled: true }],
+        socials: [...prev.profile.socials, { platform: "", url: "", enabled: true, icon: null }],
       },
     }));
   }, []);
 
-  const updateSocial = useCallback((index: number, field: "platform" | "url", value: string) => {
+  const updateSocial = useCallback((index: number, patch: Partial<SocialHandle>) => {
     setState((prev) => {
       const socials = [...prev.profile.socials];
-      socials[index] = { ...socials[index], [field]: value };
+      socials[index] = { ...socials[index], ...patch };
       return { ...prev, profile: { ...prev.profile, socials } };
     });
   }, []);

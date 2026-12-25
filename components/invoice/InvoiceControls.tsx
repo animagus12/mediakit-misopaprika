@@ -55,6 +55,8 @@ interface InvoiceControlsProps {
   isExisting: boolean;
   /** The campaign (or renewal) this invoice bills, or null for a one-off. */
   linkedCampaign: InvoiceLinkedCampaign | null;
+  /** How many receipts for what the deal's brand pays back the PDF ends with. */
+  receiptCount: number;
   /**
    * The payments of the deal or renewal a linked invoice bills. Whether the
    * invoice is paid follows them, so the editor shows them in place of a
@@ -83,6 +85,7 @@ export function InvoiceControls({
   hasAttemptedSave,
   isExisting,
   linkedCampaign,
+  receiptCount,
   ownerSettlement,
   ownerTdsRate,
   standalone,
@@ -163,6 +166,13 @@ export function InvoiceControls({
           <p className="mt-2 text-[11px] text-muted-foreground">
             {linkedCampaign.renewal ? "Bills a usage renewal on " : "Linked to campaign "}
             <span className="font-medium text-foreground">{linkedCampaign.label}</span>
+          </p>
+        )}
+
+        {receiptCount > 0 && (
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            The PDF ends with {receiptCount === 1 ? "the receipt" : `${receiptCount} receipts`} for what the brand pays
+            back.
           </p>
         )}
 

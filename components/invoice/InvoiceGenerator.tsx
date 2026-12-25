@@ -25,6 +25,7 @@ import {
   type InvoiceLineItem,
   type InvoiceLinkedCampaign,
 } from "@/lib/invoice";
+import type { InvoiceReceiptDeal } from "@/lib/expenses";
 import { fetchInvoicePdf } from "@/lib/invoicePrint";
 import type { InvoiceData } from "@/repositories/invoice";
 import type { Invoice, NewInvoice } from "@/repositories/invoices";
@@ -72,6 +73,8 @@ interface InvoiceGeneratorProps {
   campaignId?: string;
   /** The campaign (or renewal) this invoice bills, when it is linked to one. */
   linkedCampaign?: InvoiceLinkedCampaign | null;
+  /** The deal whose receipts for what its brand pays back go at the end of the PDF; null when it bills none. */
+  receiptDeal?: InvoiceReceiptDeal | null;
   /** The TDS rate the linked deal or renewal expects, for a payment recorded from here. */
   ownerTdsRate?: number | null;
   /** Deals a standalone invoice could bill, asked about before its first payment. */
@@ -90,6 +93,7 @@ export function InvoiceGenerator({
   prefill,
   campaignId,
   linkedCampaign = null,
+  receiptDeal = null,
   ownerTdsRate = null,
   dealOptions = [],
   takenInvoiceNumbers = [],
@@ -275,18 +279,19 @@ export function InvoiceGenerator({
   // or, on a phone, offers to share it (deliverPdf). Independent of Save: the
   // record isn't touched. Should the server fail, the browser's print dialog
   // still makes one (invoice.module.css prints only the A4 sheets), if with
-  // whatever margins the device adds.
+  // whatever margins the device adds, and without the deal's receipts.
+  const receiptCampaignId = receiptDeal?.campaignId ?? null;
   const download = useCallback(() => {
     startPdfTransition(async () => {
       try {
-        deliverPdf(await fetchInvoicePdf({ state, amountReceived }));
+        deliverPdf(await fetchInvoicePdf({ state, amountReceived, campaignId: receiptCampaignId }));
       } catch (error) {
         console.error("Invoice PDF failed", error);
         showToast("Couldn't create the PDF, opening print instead");
         window.print();
       }
     });
-  }, [state, amountReceived, showToast]);
+  }, [state, amountReceived, receiptCampaignId, showToast]);
 
   const setQrImage = useCallback((dataUrl: string | null) => {
     setState((prev) => ({ ...prev, qrImage: dataUrl }));
@@ -344,6 +349,7 @@ export function InvoiceGenerator({
         hasAttemptedSave={hasAttemptedSave}
         isExisting={invoice != null}
         linkedCampaign={linkedCampaign}
+        receiptCount={receiptDeal?.receipts.length ?? 0}
         ownerSettlement={ownerSettlement}
         ownerTdsRate={ownerTdsRate}
         standalone={standalone}

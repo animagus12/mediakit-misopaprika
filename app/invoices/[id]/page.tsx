@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import AppShell from "@/components/common/AppShell";
 import { InvoiceGenerator } from "@/components/invoice/InvoiceGenerator";
+import { invoiceReceiptDeal } from "@/lib/expenses";
 import {
   buildInvoiceBrandOptions,
   buildInvoiceDealOptions,
@@ -56,6 +57,9 @@ export default async function EditInvoicePage({ params }: EditInvoicePageProps) 
     : undefined;
   const ownerTdsRate = ownerRenewal?.tdsRate ?? owner?.campaign.tdsRate ?? null;
   const dealOptions = owner ? [] : buildInvoiceDealOptions(invoice, campaigns);
+  // The deal's PDF ends with the receipts its brand pays back. A renewal's
+  // invoice bills only the licence, so it carries none.
+  const receiptDeal = owner && owner.renewalId === null ? invoiceReceiptDeal(owner.campaign) : null;
 
   const takenInvoiceNumbers = invoices
     .filter((other) => other.id !== id)
@@ -70,6 +74,7 @@ export default async function EditInvoicePage({ params }: EditInvoicePageProps) 
         data={{ ...data, brandHandle }}
         invoice={invoice}
         linkedCampaign={linkedCampaign}
+        receiptDeal={receiptDeal}
         ownerTdsRate={ownerTdsRate}
         dealOptions={dealOptions}
         takenInvoiceNumbers={takenInvoiceNumbers}

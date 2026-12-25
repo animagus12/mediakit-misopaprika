@@ -49,12 +49,27 @@ export const LINK_ANIMATIONS: LinkAnimation[] = [
 export const LINK_KINDS: LinkKind[] = ["link", "social", "code"];
 export const LINK_VARIANTS: LinkVariant[] = ["row", "thumbnail", "banner"];
 
+/**
+ * An icon chosen in the editor, stored as its own shapes rather than by name:
+ * the page draws it without loading the catalog it came from, and an icon
+ * later dropped from that catalog stays on the page.
+ */
+export interface PickedIcon {
+  name: string;
+  viewBox: string;
+  /** Whether the paths are solid shapes or outlines. */
+  style: "fill" | "stroke";
+  paths: string[];
+}
+
 export interface SocialHandle {
   platform: string;
   url: string;
   // Same reversible hide as sections and items: takes the icon off the page
   // without discarding the URL behind it.
   enabled: boolean;
+  /** Null means the icon goes by the platform's name: see SocialIcon. */
+  icon: PickedIcon | null;
 }
 
 export interface LinkProfile {
@@ -176,6 +191,14 @@ export function normalizeLinksData(data: StoredLinksData): LinksData {
         url: social.url,
         // Records written before socials could be hidden are all visible.
         enabled: social.enabled ?? true,
+        icon: social.icon
+          ? {
+              name: social.icon.name,
+              viewBox: social.icon.viewBox,
+              style: social.icon.style,
+              paths: social.icon.paths,
+            }
+          : null,
       })),
     },
     sections: (data.sections ?? []).map((section) => ({
@@ -236,12 +259,31 @@ function isStoredSection(value: unknown): value is StoredLinkSection {
   );
 }
 
+// Far above any icon in the catalog (the longest is about 54,000 characters);
+// it only stops a page being filled with something that isn't an icon.
+const MAX_ICON_PATH_LENGTH = 100_000;
+
+function isPickedIcon(value: unknown): value is PickedIcon {
+  return (
+    isRecord(value) &&
+    typeof value.name === "string" &&
+    typeof value.viewBox === "string" &&
+    /^-?[\d.]+( -?[\d.]+){3}$/.test(value.viewBox) &&
+    (value.style === "fill" || value.style === "stroke") &&
+    Array.isArray(value.paths) &&
+    value.paths.length > 0 &&
+    value.paths.every((path) => typeof path === "string") &&
+    value.paths.join("").length <= MAX_ICON_PATH_LENGTH
+  );
+}
+
 function isStoredSocial(value: unknown): value is StoredSocialHandle {
   return (
     isRecord(value) &&
     typeof value.platform === "string" &&
     typeof value.url === "string" &&
-    isOptional(value.enabled, "boolean")
+    isOptional(value.enabled, "boolean") &&
+    (value.icon === undefined || value.icon === null || isPickedIcon(value.icon))
   );
 }
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { type NextRequest, NextResponse } from "next/server";
 import { COOKIE_NAME, verifySessionToken } from "@/lib/auth";
+import type { PdfAttachment } from "@/lib/pdfAttachments";
 import { renderPrintPdf } from "@/services/printPdf.server";
 
 interface PrintPdfRouteOptions<T> {
@@ -17,6 +18,8 @@ interface PrintPdfRouteOptions<T> {
   invalidPayloadError: string;
   /** Names the document in the server log when rendering fails. */
   logLabel: string;
+  /** Files to put after the document's last page, looked up on the server (lib/pdfAttachments.ts). */
+  attachments?: (payload: T) => Promise<PdfAttachment[]>;
 }
 
 /**
@@ -30,6 +33,7 @@ export function createPrintPdfRoute<T>({
   filename,
   invalidPayloadError,
   logLabel,
+  attachments,
 }: PrintPdfRouteOptions<T>) {
   return async function POST(request: NextRequest) {
     const sessionToken = request.cookies.get(COOKIE_NAME)?.value;
@@ -43,7 +47,13 @@ export function createPrintPdfRoute<T>({
     }
 
     try {
-      const pdf = await renderPrintPdf({ origin: request.nextUrl.origin, sessionToken, path, payload });
+      const pdf = await renderPrintPdf({
+        origin: request.nextUrl.origin,
+        sessionToken,
+        path,
+        payload,
+        attachments: attachments ? await attachments(payload) : [],
+      });
       return new NextResponse(Buffer.from(pdf), {
         headers: {
           "Content-Type": "application/pdf",

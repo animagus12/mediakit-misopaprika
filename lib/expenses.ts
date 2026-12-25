@@ -408,6 +408,62 @@ export function reimbursementsOwed(expenses: Pick<ExpenseRecord, "amount" | "rei
   return sumMoney(expenses.filter(isReimbursementOwed).map((expense) => expense.amount));
 }
 
+/** The receipt for a purchase the brand pays back, as the deal's invoice PDF carries it after its last page. */
+export interface InvoiceReceipt {
+  /** The expense's id. */
+  expenseId: string;
+  /** https address of the uploaded photo or PDF. */
+  url: string;
+  /** What was bought. */
+  description: string;
+  amount: number;
+  /** yyyy-mm-dd the money went out. */
+  date: string;
+}
+
+/**
+ * The receipts a deal's invoice PDF ends with: every expense recorded against
+ * the deal that its brand pays back and that has a receipt uploaded, in the
+ * order they were bought. They are the brand's proof of what it is asked to
+ * repay, so one already paid back stays on: the invoice is the same document
+ * either way.
+ */
+export function invoiceReceipts(
+  expenses: Pick<
+    ExpenseRecord,
+    "id" | "campaignId" | "reimbursement" | "receiptUrl" | "description" | "amount" | "date" | "createdAt"
+  >[],
+  campaignId: string
+): InvoiceReceipt[] {
+  return expenses
+    .filter((expense) => expense.campaignId === campaignId && expense.reimbursement !== null)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
+    .flatMap((expense) =>
+      expense.receiptUrl
+        ? [
+            {
+              expenseId: expense.id,
+              url: expense.receiptUrl,
+              description: expense.description,
+              amount: expense.amount,
+              date: expense.date,
+            },
+          ]
+        : []
+    );
+}
+
+/** The deal an invoice's PDF takes its receipts from, with the ones it would carry now. */
+export interface InvoiceReceiptDeal {
+  campaignId: string;
+  receipts: InvoiceReceipt[];
+}
+
+/** For the editor of an invoice that bills `campaign`, read with its costs joined on (see attachDealCosts). */
+export function invoiceReceiptDeal(campaign: Pick<Campaign, "id" | "costs">): InvoiceReceiptDeal {
+  return { campaignId: campaign.id, receipts: invoiceReceipts(campaign.costs?.expenses ?? [], campaign.id) };
+}
+
 export interface OutflowTotals {
   total: number;
   editing: number;

@@ -1,4 +1,4 @@
-import type { LinkItem, LinkKind, LinkProfile, LinkSection } from "@/repositories/links";
+import type { LinkItem, LinkKind, LinkProfile, LinkSection, SocialHandle } from "@/repositories/links";
 
 // Which item's image a file picker click is filling: addressed by id rather
 // than index so a concurrent reorder can't land an upload on the wrong card.
@@ -14,7 +14,7 @@ export type ItemPatch = Partial<Omit<LinkItem, "id">>;
 export interface LinksEditorActions {
   setProfile: <K extends keyof LinkProfile>(field: K, value: LinkProfile[K]) => void;
   addSocial: () => void;
-  updateSocial: (index: number, field: "platform" | "url", value: string) => void;
+  updateSocial: (index: number, patch: Partial<SocialHandle>) => void;
   toggleSocial: (index: number) => void;
   removeSocial: (index: number) => void;
 
